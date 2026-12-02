@@ -40,7 +40,7 @@ on:
 # 允许 GitHub Actions 修改仓库内容
 permissions:
   contents: write
-
+  actions: write
 
 jobs:
 
@@ -91,6 +91,22 @@ jobs:
 
           sed -i '/更新于/d' README.md
           echo -e "更新于 $CURRENT_TIME" >> README.md
+          echo "${CURRENT_TIME}" > time.txt
+
+
+      # 更新时间到time.txt,避免90天未更新导致工作流暂停
+#      - name: 🕒 更新运行时间
+#        run: |
+#          git config user.name "github-actions[bot]"
+#          git config user.email "github-actions[bot]@users.noreply.github.com"
+#          echo "$(TZ=Asia/Shanghai date +'%Y-%m-%d %H:%M:%S')" > time.txt
+#          git add time.txt
+#          if git diff --cached --quiet; then
+#            echo "No need to commit"
+#          else
+#            git commit -m "⏱️ Auto Update by Github Actions $(TZ=Asia/Shanghai date +'%Y-%m-%d %H:%M:%S')"
+#            git push origin main
+#          fi
 
 
       # ==========================================
