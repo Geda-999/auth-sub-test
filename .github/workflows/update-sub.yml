@@ -9,18 +9,32 @@ on:
   # 支持手动执行
   workflow_dispatch:
 
-  # 用户 push 到 master 时执行
+  # 1🎈
+  # 现在只会在这两种情况下执行：
+  # 定时（schedule，每 12 小时）
+  # 手动（Actions 页点 Run workflow）
+  # 推代码到远端不会再自动跑。若以后想「改了某文件才跑」，再加回类似这样即可：
+  # push:
+  #   branches: [master]
+  #   paths:
+  #     - 'login.js'
+  #     - 'package.json'
+
+  # 2🎈
+  # # 用户 push 到 master 时执行
   push:
     branches:
       - master
-
     # 忽略脚本自己生成的文件
     # 防止 Actions 自己 push 后再次触发
     paths-ignore:
       #- 'data/sub.txt'
-      - 'data/**'
+      # - 'data/**'
       - 'README.md'
 
+  # 3🎈
+  # # 不写 push：推送/部署到远端后不会自动跑；需要时在 Actions 里手动 Run
+  # # 若以后想「改了某些文件才跑」，可再加回 push + paths 过滤
 
 
 # 允许 GitHub Actions 修改仓库内容
@@ -57,15 +71,15 @@ jobs:
       # ==========================================
       # 3. 获取远程内容
       # ==========================================
-      - name: Fetch sub.txt
-        # 设置环境变量，从 GitHub Secrets 中读取敏感信息
-        # GitHub Secrets 是加密存储的配置，不会在日志中暴露
-        env:
-          # Telegram Bot Token：用于发送通知消息的机器人令牌
-          # 需要在 GitHub 仓库设置中配置 secrets.LINK
-          LINK: ${{ secrets.LINK }}
+      # - name: Fetch sub.txt
+      #   # 设置环境变量，从 GitHub Secrets 中读取敏感信息
+      #   # GitHub Secrets 是加密存储的配置，不会在日志中暴露
+      #   env:
+      #     # Telegram Bot Token：用于发送通知消息的机器人令牌
+      #     # 需要在 GitHub 仓库设置中配置 secrets.LINK
+      #     LINK: ${{ secrets.LINK }}
 
-        run: node src/index.js
+      #   run: node src/index.js
 
 
       # 新增：更新 README 时间戳并清理旧日志
@@ -111,3 +125,19 @@ jobs:
             git push
 
           fi
+          
+          
+      - name: 🧹 清理旧的工作流运行记录
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh run list --workflow="${{ github.workflow }}" --limit=100 --json databaseId --jq '.[].databaseId')
+          count=0
+          for run_id in $runs; do
+            count=$((count + 1))
+            if [ $count -gt 1 ]; then
+              echo "删除运行记录: $run_id"
+              gh run delete $run_id || true
+            fi
+          done
